@@ -46,6 +46,8 @@ files.add('story-fullscreen.js');
 files.add('rapid-summon.js');
 files.add('play-observations.js');files.add('duty-patch.js');files.add('duty-patch.css');
 files.add('designs/story-fullscreen-20261120/index.html');
+// Publish the tested Godot export alongside the existing game; keep existing saves and entry unchanged.
+for(const f of ["Godot-COPYRIGHT.txt", "Godot-LICENSE.txt", "OFL-NotoSans.txt", "OFL-NotoSansSymbols2.txt", "index.apple-touch-icon.png", "index.audio.position.worklet.js", "index.audio.worklet.js", "index.html", "index.icon.png", "index.js", "index.pck", "index.png", "index.wasm", "build-manifest.json"])files.add('godot-play/'+f);
 files.add('designs/story-fullscreen-20261120/selected.html');
 files.add('qa/design-compare-20261120/index.html');
 for(const name of fs.readdirSync(path.join(root,'qa/duty-balance-20261121')))if(!name.endsWith('.cjs'))files.add('qa/duty-balance-20261121/'+name);
