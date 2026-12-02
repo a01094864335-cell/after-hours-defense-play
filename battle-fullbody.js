@@ -3,6 +3,7 @@
 (()=>{
  if(typeof document.createElement!=='function')return;
  const q=s=>document.querySelector(s),battle=q('#battle');if(!battle)return;
+ const enterScreen=setScreen;setScreen=function(...args){const result=enterScreen.apply(this,args);if(args[0]==='battle')BattlePresentation.resize();return result};
  battle.classList.add('fullbody');q('#battle-back').textContent='←';q('#skill-help').textContent='';q('#skill-help').title='직원 스킬 정보';
  const boss=document.createElement('aside');boss.className='fullbody-boss';boss.innerHTML='<img alt="" data-motion="static-battle-selection"><canvas width="180" height="180"></canvas><b></b><div class="fullbody-hp"><i></i><span></span></div>';battle.append(boss);
  const clock=document.createElement('span');clock.className='fullbody-clock';clock.textContent='◷';clock.setAttribute('aria-hidden','true');battle.append(clock);

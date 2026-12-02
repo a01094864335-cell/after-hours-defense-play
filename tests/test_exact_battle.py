@@ -32,6 +32,8 @@ class ExactBattleTests(unittest.TestCase):
     def test_largest_header_buttons_and_projected_staff_remain_clickable(self):
         page = self.open(430,932)
         self.seed(page)
+        # Entry must synchronously size the hit canvas before its first input.
+        self.assertTrue(page.evaluate("(()=>{const a=document.querySelector('#game').getBoundingClientRect(),b=document.querySelector('.board-stage').getBoundingClientRect();return Math.abs(a.width-b.width)<1&&Math.abs(a.height-b.height)<1})()"))
         point = page.evaluate('BattlePresentation.screenPoint(cells[0])')
         page.mouse.click(point['x'],point['y'])
         self.assertEqual(page.evaluate('selected'),0)
