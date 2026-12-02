@@ -3,7 +3,7 @@
 (()=>{
  if(typeof document.createElement!=='function')return;
  const q=s=>document.querySelector(s),battle=q('#battle');if(!battle)return;
- battle.classList.add('fullbody');q('#battle-back').textContent='←';
+ battle.classList.add('fullbody');q('#battle-back').textContent='←';q('#skill-help').textContent='';q('#skill-help').title='직원 스킬 정보';
  const boss=document.createElement('aside');boss.className='fullbody-boss';boss.innerHTML='<img alt="" data-motion="static-battle-selection"><canvas width="180" height="180"></canvas><b></b><div class="fullbody-hp"><i></i><span></span></div>';battle.append(boss);
  const clock=document.createElement('span');clock.className='fullbody-clock';clock.textContent='◷';clock.setAttribute('aria-hidden','true');battle.append(clock);
  const supportEmpty=document.createElement('span');supportEmpty.className='fullbody-support-empty';supportEmpty.textContent='지원 미편성';battle.append(supportEmpty);
@@ -35,7 +35,6 @@
   uiProp(supportEmpty,'hidden',!!(playing?activeMerc:meta.equipped));uiText(supportEmpty,en?'No support':'지원 미편성');
   if(trash)uiProp(trash,'hidden',false);
   uiText(buff,guaranteedMerge?(en?'Merge guard ×':'합성 보장 ×')+Number(guaranteedMerge):(en?'Same staff · same rank':'같은 직원 · 같은 등급 합성'));
-  uiProp(q('#skill'),'hidden',false);
   if(sheet.open&&resume)for(const k of Object.keys(itemCatalog))uiProp(q('#item-'+k),'disabled',!availableItems.has(k)||!!saveWarning||itemCount(k)<1||ended);
  };
  battle.addEventListener('pointerdown',e=>{const b=e.target.closest('button');if(!b||b.disabled||matchMedia('(prefers-reduced-motion: reduce)').matches)return;b.animate([{scale:'1'},{scale:'.94',filter:'brightness(1.25)'},{scale:'1.04'},{scale:'1'}],{duration:220,easing:'ease-out'});});

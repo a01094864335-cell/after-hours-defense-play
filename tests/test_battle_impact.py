@@ -17,7 +17,7 @@ class BattleImpactTests(unittest.TestCase):
         for offset in [0,10]:
             p.evaluate("o=>{board=Array.from({length:15},(_,i)=>({type:(i+o)%17,pip:5,cool:999,arrival:0,skillCD:0}));board.forEach(u=>BattleImpact.staffKey(u));sync();draw()}",offset)
             p.wait_for_function("board.every(u=>BattleImpact.staffKey(u).startsWith('rank5-'))")
-            fits=p.evaluate("""()=>{const r=document.querySelector('.board-stage').getBoundingClientRect(),a=BattlePresentation.axes(r.width,r.height),row=(a.y[1][3]-a.y[1][2])/3,cell=(a.x[1][7]-a.x[1][2])/5;return board.every(u=>{const d=Motion.sheets[BattleImpact.staffKey(u)],s=BattlePresentation.staffSize(d,row,cell)/d.height,b=BattlePresentation.bodyBounds(d);return 2*b.side*s<=cell-6&& (b.top+b.bottom)*s<=row-12})}""")
+            fits=p.evaluate("""()=>{const r=document.querySelector('.board-stage').getBoundingClientRect(),a=BattlePresentation.axes(r.width,r.height),row=(a.y[1][3]-a.y[1][2]),cell=(a.x[1][7]-a.x[1][2])/5;return board.every(u=>{const d=Motion.sheets[BattleImpact.staffKey(u)],s=BattlePresentation.staffSize(d,row,cell)/d.height,b=BattlePresentation.bodyBounds(d);return 2*b.side*s<=cell-6&& (b.top+b.bottom)*s<=row-12})}""")
             self.assertTrue(fits)
         p.context.close()
 

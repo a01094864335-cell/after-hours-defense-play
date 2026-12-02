@@ -24,6 +24,7 @@ CASES = [
     # the visible fixed-position presentation lives inside its open shadow root.
     ('lobby', '#asset-lobby-host #asset-lobby', 'renderMeta()'),
     ('settings', '#menu', "openSheet('menu')"),
+    ('battle-inventory', '#fullbody-inventory', BATTLE + "document.querySelector('#fullbody-items').click()"),
     ('info', '#info', "openSheet('info')"),
     ('leave', '#leave', BATTLE + 'askLeave()'),
     ('pause', '#ref-pause', BATTLE + 'playing=true;wave=1;paused=true;sync()'),

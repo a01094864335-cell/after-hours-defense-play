@@ -16,11 +16,11 @@ class ExactBattleTests(unittest.TestCase):
             page = self.open(width, height)
             self.seed(page)
             bounds=page.locator('#battle').bounding_box()
-            self.assertAlmostEqual(bounds['width'],width,delta=1)
+            self.assertAlmostEqual(bounds['width'],min(width,height*852/1846),delta=1)
             self.assertAlmostEqual(bounds['height'],height,delta=1)
             result = page.evaluate('''async()=>{
-              const spec=await fetch('assets/battle-exact/composition.json').then(r=>r.json());
-              const selectors={hud:'.battle-top',wave:'.battle-notice',stage:'.board-stage',skill:'.skill-row',summon:'.summon-row',items:'.item-buttons'};
+              const spec=await fetch('assets/battle-fullbody/composition.json').then(r=>r.json());
+              const selectors={hud:'.battle-top',wave:'.battle-notice',stage:'.board-stage',skill:'.skill-row',summon:'.summon-row',items:'.fullbody-actions'};
               const root=document.querySelector('#battle').getBoundingClientRect();
               return Object.entries(selectors).map(([key,selector])=>{const r=document.querySelector(selector).getBoundingClientRect();return {key,expected:spec.regions[key],actual:[(r.left-root.left)/root.width,(r.top-root.top)/root.height,r.width/root.width,r.height/root.height]}})
             }''')
