@@ -2,7 +2,7 @@
 // D layout is a view projection. Combat, range checks and saved cells stay 600×600.
 window.BattlePresentation=(()=>{
  const q=s=>document.querySelector(s),enabled=typeof document.createElement==='function';
- function axes(w,h){return {x:[[0,82,110,186,262,338,414,490,518,600],[0,w*68/948,w*110/948,w*265/948,w*398/948,w*527/948,w*664/948,w*823/948,w*881/948,w]],y:[[0,123,202,479,567,600],[0,h*188/949,h*317.5/949,h*798.5/949,h*923/949,h]]}}
+ function axes(w,h){return {x:[[0,82,110,186,262,338,414,490,518,600],[0,w*55/852,w*124/852,w*246/852,w*368/852,w*490/852,w*612/852,w*734/852,w*795/852,w]],y:[[0,123,202,297,392,479,567,600],[0,h*98/704,h*220/704,h*378/704,h*536/704,h*681/704,h*700/704,h]]}}
  function map(v,from,to){let i=0;while(i<from.length-2&&v>from[i+1])i++;return to[i]+(v-from[i])/(from[i+1]-from[i])*(to[i+1]-to[i])}
  function project(p,w,h){const a=axes(w,h);return{x:map(p.x,...a.x),y:map(p.y,...a.y)}}
  function unproject(p,w,h){const a=axes(w,h);return{x:map(p.x,a.x[1],a.x[0]),y:map(p.y,a.y[1],a.y[0])}}
@@ -36,7 +36,7 @@ window.BattlePresentation=(()=>{
  const staffKeys=new Set(kinds.map(kind=>kind.file));
  const paint=view.getContext('2d');let collecting=false,actors=[],texts=[],width=0,height=0,projection=null;
  const fonts=new Map();
- function layout(){if(projection&&projection.width===width&&projection.height===height)return projection;const a=axes(width,height),patches=[];for(let y=0;y<a.y[0].length-1;y++)for(let x=0;x<a.x[0].length-1;x++){const sx=a.x[0][x],sy=a.y[0][y];patches.push([sx,sy,a.x[0][x+1]-sx,a.y[0][y+1]-sy,a.x[1][x],a.y[1][y],a.x[1][x+1]-a.x[1][x],a.y[1][y+1]-a.y[1][y]])}fonts.clear();return projection={width,height,a,patches,row:(a.y[1][3]-a.y[1][2])/3,cell:(map(490,...a.x)-map(110,...a.x))/5}}
+ function layout(){if(projection&&projection.width===width&&projection.height===height)return projection;const a=axes(width,height),patches=[];for(let y=0;y<a.y[0].length-1;y++)for(let x=0;x<a.x[0].length-1;x++){const sx=a.x[0][x],sy=a.y[0][y];patches.push([sx,sy,a.x[0][x+1]-sx,a.y[0][y+1]-sy,a.x[1][x],a.y[1][y],a.x[1][x+1]-a.x[1][x],a.y[1][y+1]-a.y[1][y]])}fonts.clear();return projection={width,height,a,patches,row:(a.y[1][3]-a.y[1][2]),cell:(map(490,...a.x)-map(110,...a.x))/5}}
  function viewPoint(p,a){return{x:map(p.x,...a.x),y:map(p.y,...a.y)}}
  const oldMotion=Motion.draw;
  // Every battle actor uses a full-body motion sheet; menu portraits remain independent.
@@ -64,7 +64,7 @@ window.BattlePresentation=(()=>{
  }
  // The support is a UI companion, separate from the fifteen playable cells.
  const support=document.createElement('aside');support.id='battle-support';support.hidden=true;
- const supportFace=document.createElement('img'),supportCopy=document.createElement('span'),supportName=document.createElement('b'),supportState=document.createElement('small');supportFace.alt='';supportFace.decoding='async';supportCopy.append(supportName,supportState);support.append(supportFace,supportCopy);stage.append(support);
+ const supportFace=document.createElement('img'),supportCopy=document.createElement('span'),supportName=document.createElement('b'),supportState=document.createElement('small');supportFace.alt='';supportFace.decoding='async';supportCopy.append(supportName,supportState);support.append(supportFace,supportCopy);q('#battle').append(support);
  drawMercenary=function(){}; // Remove the legacy pixel actor and dark plinth only.
  function supportPresentation(){
   const id=playing?activeMerc:meta.equipped,record=id&&staffRecords.find(r=>r.id==='merc-'+id);
