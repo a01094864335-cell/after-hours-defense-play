@@ -131,10 +131,12 @@ class CharacterPortraitTests(unittest.TestCase):
         self.assertEqual(result['heads'], [])
         self.assertTrue(result['enemy'])
 
-    def test_icon_only_consumables_keep_accessible_names_and_toggle_actions(self):
+    def test_inventory_consumables_keep_accessible_names_and_toggle_actions(self):
         page = self.open(320, 568)
         self.seed(page)
         page.evaluate('''()=>{reset();tutorialMode=false;setScreen('battle');playing=true;paused=false;wave=3;meta.items.grade=2;meta.items.kind=2;meta.items.king=1;board[0]={type:0,pip:1,cool:0};sync()}''')
+        page.locator('#fullbody-items').click()
+        self.assertTrue(page.evaluate('paused'))
         for key in ['grade', 'kind', 'king']:
             button = page.locator('#item-' + key)
             self.assertTrue(button.get_attribute('aria-label'))
@@ -142,12 +144,15 @@ class CharacterPortraitTests(unittest.TestCase):
             self.assertGreaterEqual(box['width'], 44)
             self.assertGreaterEqual(box['height'], 44)
             label = button.locator('span').bounding_box()
-            self.assertLessEqual(label['width'], 1)
-            self.assertLessEqual(label['height'], 1)
+            self.assertGreater(label['width'], 1)
+            self.assertGreater(label['height'], 1)
         before = page.evaluate("itemCount('grade')")
         page.locator('#item-grade').click()
         self.assertEqual(page.evaluate('itemMode'), 'grade')
         self.assertTrue(page.locator('#item-hint').is_visible())
+        self.assertFalse(page.locator('#fullbody-inventory').is_visible())
+        self.assertFalse(page.evaluate('paused'))
+        page.locator('#fullbody-items').click()
         page.locator('#item-grade').click()
         self.assertIsNone(page.evaluate('itemMode'))
         self.assertEqual(page.evaluate("itemCount('grade')"), before)
