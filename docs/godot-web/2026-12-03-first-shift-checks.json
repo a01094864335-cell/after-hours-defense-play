@@ -1,0 +1,326 @@
+[
+	{
+		"name": "first prologue has four panels",
+		"passed": true
+	},
+	{
+		"name": "prologue resumes second panel",
+		"passed": true
+	},
+	{
+		"name": "early finish cannot skip prologue",
+		"passed": true
+	},
+	{
+		"name": "prologue completion and one-time story reward",
+		"passed": true
+	},
+	{
+		"name": "Gobi opens tutorial",
+		"passed": true
+	},
+	{
+		"name": "actual dialogue button",
+		"passed": true
+	},
+	{
+		"name": "king teaches five summons",
+		"passed": true
+	},
+	{
+		"name": "actual dialogue button",
+		"passed": true
+	},
+	{
+		"name": "initial summon button 1",
+		"passed": true
+	},
+	{
+		"name": "initial summon button 2",
+		"passed": true
+	},
+	{
+		"name": "initial summon button 3",
+		"passed": true
+	},
+	{
+		"name": "initial summon button 4",
+		"passed": true
+	},
+	{
+		"name": "resume preparation 4/5",
+		"passed": true
+	},
+	{
+		"name": "fifth summon auto starts wave one",
+		"passed": true
+	},
+	{
+		"name": "deterministic first five kinds",
+		"passed": true
+	},
+	{
+		"name": "actual dialogue button",
+		"passed": true
+	},
+	{
+		"name": "real automatic attacks earn SP",
+		"passed": true
+	},
+	{
+		"name": "natural combat reaches merge wave",
+		"passed": true
+	},
+	{
+		"name": "actual dialogue button",
+		"passed": true
+	},
+	{
+		"name": "guaranteed success via board taps",
+		"passed": true
+	},
+	{
+		"name": "result visible before 1.6s",
+		"passed": true
+	},
+	{
+		"name": "delayed feedback survives JSON resume",
+		"passed": true
+	},
+	{
+		"name": "actual dialogue button",
+		"passed": true
+	},
+	{
+		"name": "failure follows success feedback",
+		"passed": true
+	},
+	{
+		"name": "actual dialogue button",
+		"passed": true
+	},
+	{
+		"name": "failure removes only source",
+		"passed": true
+	},
+	{
+		"name": "result visible before 1.6s",
+		"passed": true
+	},
+	{
+		"name": "delayed feedback survives JSON resume",
+		"passed": true
+	},
+	{
+		"name": "actual dialogue button",
+		"passed": true
+	},
+	{
+		"name": "actual dialogue button",
+		"passed": true
+	},
+	{
+		"name": "recycled SP summon",
+		"passed": true
+	},
+	{
+		"name": "result visible before 1.6s",
+		"passed": true
+	},
+	{
+		"name": "delayed feedback survives JSON resume",
+		"passed": true
+	},
+	{
+		"name": "actual dialogue button",
+		"passed": true
+	},
+	{
+		"name": "reached wave 4",
+		"passed": true
+	},
+	{
+		"name": "actual dialogue button",
+		"passed": true
+	},
+	{
+		"name": "wave4 equipment button",
+		"passed": true
+	},
+	{
+		"name": "result visible before 1.6s",
+		"passed": true
+	},
+	{
+		"name": "delayed feedback survives JSON resume",
+		"passed": true
+	},
+	{
+		"name": "actual dialogue button",
+		"passed": true
+	},
+	{
+		"name": "reached wave 5",
+		"passed": true
+	},
+	{
+		"name": "actual dialogue button",
+		"passed": true
+	},
+	{
+		"name": "Leon clear reward",
+		"passed": true
+	},
+	{
+		"name": "reached wave 6",
+		"passed": true
+	},
+	{
+		"name": "actual dialogue button",
+		"passed": true
+	},
+	{
+		"name": "wave6 rank5 skill button",
+		"passed": true
+	},
+	{
+		"name": "result visible before 1.6s",
+		"passed": true
+	},
+	{
+		"name": "delayed feedback survives JSON resume",
+		"passed": true
+	},
+	{
+		"name": "actual dialogue button",
+		"passed": true
+	},
+	{
+		"name": "reached wave 7",
+		"passed": true
+	},
+	{
+		"name": "actual dialogue button",
+		"passed": true
+	},
+	{
+		"name": "wave7 arm training ticket button",
+		"passed": true
+	},
+	{
+		"name": "training ticket consumed",
+		"passed": true
+	},
+	{
+		"name": "result visible before 1.6s",
+		"passed": true
+	},
+	{
+		"name": "delayed feedback survives JSON resume",
+		"passed": true
+	},
+	{
+		"name": "actual dialogue button",
+		"passed": true
+	},
+	{
+		"name": "reached wave 8",
+		"passed": true
+	},
+	{
+		"name": "actual dialogue button",
+		"passed": true
+	},
+	{
+		"name": "wave8 wake button clears spawned enemies",
+		"passed": true
+	},
+	{
+		"name": "result visible before 1.6s",
+		"passed": true
+	},
+	{
+		"name": "delayed feedback survives JSON resume",
+		"passed": true
+	},
+	{
+		"name": "actual dialogue button",
+		"passed": true
+	},
+	{
+		"name": "reached wave 9",
+		"passed": true
+	},
+	{
+		"name": "actual dialogue button",
+		"passed": true
+	},
+	{
+		"name": "failed tutorial persists without reward",
+		"passed": true
+	},
+	{
+		"name": "retry checkpoint restores three lives",
+		"passed": true
+	},
+	{
+		"name": "actual dialogue button",
+		"passed": true
+	},
+	{
+		"name": "reached wave 10",
+		"passed": true
+	},
+	{
+		"name": "10-wave graduation",
+		"passed": true
+	},
+	{
+		"name": "real inventory untouched",
+		"passed": true
+	},
+	{
+		"name": "completed run removed",
+		"passed": true
+	},
+	{
+		"name": "settlement not duplicated",
+		"passed": true
+	},
+	{
+		"name": "formal shift button",
+		"passed": true
+	},
+	{
+		"name": "formal shift does not restart tutorial",
+		"passed": true
+	},
+	{
+		"name": "invalid skill snapshot rejected",
+		"passed": true
+	},
+	{
+		"name": "completed profile ignores old tutorial lesson",
+		"passed": true
+	},
+	{
+		"name": "old public incomplete run resumes without losing the board and stats",
+		"passed": true
+	},
+	{
+		"name": "old incomplete run enters new coaching at the existing wave",
+		"passed": true
+	},
+	{
+		"name": "actual dialogue button",
+		"passed": true
+	},
+	{
+		"name": "old public completed run resumes without replay or reset",
+		"passed": true
+	},
+	{
+		"name": "old public snapshots do not change profile coins or inventory",
+		"passed": true
+	}
+]
