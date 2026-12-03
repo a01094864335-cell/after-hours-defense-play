@@ -96,6 +96,7 @@ func run():
 	verify(ui.tutorial_step==3 and is_instance_valid(ui.modal),"resume 5/5 shows merge coach")
 	ui.close_popup()
 	game.meta.tutorialComplete=true
+	game.remove_run()
 	ui.show_lobby()
 	ui.prepare_shift()
 	verify(not ui.guided_prologue and ui.story_page==0,"existing tutorial-complete saves retain random story path")

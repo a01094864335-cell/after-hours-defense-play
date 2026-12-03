@@ -1,0 +1,392 @@
+--- a/scripts/main.gd
++++ b/scripts/main.gd
+@@ -58,8 +58,16 @@
+ 		if is_instance_valid(battle):battle.save_run()
+ 		get_tree().quit()
+ 	elif what==NOTIFICATION_APPLICATION_FOCUS_OUT:
+-		if is_instance_valid(battle):battle.paused=true;battle.save_run();update_battle()
++		if current_screen=="battle" and is_instance_valid(battle) and not battle.ended:
++			held=false
++			var active=not battle.paused and not battle.reward_pending and not is_instance_valid(modal)
++			battle.paused=true;battle.save_run();update_battle()
++			if active:show_focus_pause.call_deferred(battle)
+ 
++func show_focus_pause(target: Control):
++	if is_instance_valid(target) and battle==target and current_screen=="battle" and not battle.ended and not is_instance_valid(modal) and not battle.reward_pending:
++		pause_menu()
++
+ func _process(dt):
+ 	status_clock+=dt
+ 	if status_clock>=.15 and current_screen=="battle" and is_instance_valid(battle):
+@@ -167,16 +175,25 @@
+ 		var b=button("",show_roster);b.icon=Game.portrait(id);b.expand_icon=true;b.custom_minimum_size=Vector2(44,55);var face_style=style(Color("183149"));face_style.content_margin_top=2;face_style.content_margin_bottom=2;face_style.content_margin_left=2;face_style.content_margin_right=2;b.add_theme_stylebox_override("normal",face_style);party.add_child(b)
+ 	var support=button("+" if Game.meta.equipped.is_empty() else "",func():show_roster("merc"));support.custom_minimum_size=Vector2(44,55);support.expand_icon=true;support.icon=Game.portrait("merc-"+Game.meta.equipped);party.add_child(support)
+ 	box.add_child(button("당직 준비",prepare_shift,true))
+-	if FileAccess.file_exists(Game.RUN_PATH):box.add_child(button("저장된 근무 이어하기",func():start_battle(true)))
++	if Game.has_run():box.add_child(button("저장된 근무 이어하기",func():start_battle(true)))
+ 	nav(box)
+ 
+ func prepare_shift():
+ 	if Game.meta.deck.size()!=5:show_toast("출전 직원 5명을 편성해주세요.");show_roster();return
+-	if not Game.meta.tutorialComplete:
+-		if not Game.meta.get("prologueComplete",false):
+-			open_castle_story(Game.content.stories[0],func():start_battle(false),true)
+-		else:start_battle(FileAccess.file_exists(Game.RUN_PATH))
+-		return
++	if not Game.meta.tutorialComplete and not Game.meta.get("prologueComplete",false):
++		open_castle_story(Game.content.stories[0],func():start_battle(false),true);return
++	if Game.has_run():
++		confirm_new_shift();return
++	new_shift()
++
++func confirm_new_shift():
++	var box=popup("당직 이어하기")
++	box.add_child(label("새 당직을 시작하면 진행 중인 전투가 바뀝니다. 보유 직원과 코인은 유지돼요.",17,INK))
++	box.add_child(button("저장된 당직 이어하기",func():start_battle(true),true))
++	box.add_child(button("새 당직 시작",new_shift))
++
++func new_shift():
++	if not Game.meta.tutorialComplete:start_battle(false);return
+ 	var stories: Array=Game.content.stories.filter(func(s):return not s.get("original",false))
+ 	if stories.is_empty():start_battle(false)
+ 	else:open_castle_story(stories.pick_random(),func():start_battle(false))
+@@ -376,7 +393,9 @@
+ 	summon_button=button("",func():battle.summon(),true);box.add_child(summon_button)
+ 	summon_button.button_down.connect(func():held=true;hold_time=.35);summon_button.button_up.connect(func():held=false)
+ 	if resume:
+-		if not battle.restore_run():show_toast("저장된 전투를 불러오지 못했어요.")
++		if not battle.restore_run():
++			battle.queue_free();battle=null;show_lobby()
++			show_toast("저장된 당직을 읽지 못했어요. 원본 저장은 유지했어요.");return
+ 		elif battle.reward_pending:call_deferred("show_roulette")
+ 	update_battle()
+ 	begin_shift_tutorial()
+--- a/scripts/comic_main.gd
++++ b/scripts/comic_main.gd
+@@ -41,6 +41,7 @@
+ 		b.autowrap_mode=TextServer.AUTOWRAP_OFF
+ 		for state in ["normal","hover","pressed","disabled"]:
+ 			var style=b.get_theme_stylebox(state).duplicate();style.content_margin_left=3;style.content_margin_right=3;style.content_margin_top=3;style.content_margin_bottom=3;b.add_theme_stylebox_override(state,style)
++	if text=="‹":b.add_theme_font_size_override("font_size",28)
+ 	parent.add_child(b);return b
+ 
+ func original_button(parent: Node,source: String,uv: Rect2,r: Rect2,action: Callable,title: String) -> Button:
+@@ -67,7 +68,8 @@
+ 	var source="00-lobby" if active==1 else ("03-shop" if active==2 else "01-roster")
+ 	var actions=[show_roster,show_lobby,show_shop]
+ 	for i in range(3):
+-		original_button(page,source,Rect2(float(i)/3,.925,1.0/3,.075),Rect2(i*130,781,130,63),actions[i],["직원 도감","당직실","상점"][i])
++		var segment=(["00-lobby","01-roster","00-lobby"][i] if active==-1 else source)
++		original_button(page,segment,Rect2(float(i)/3,.925,1.0/3,.075),Rect2(i*130,781,130,63),actions[i],["직원 도감","당직실","상점"][i])
+ 
+ func face(parent: Node,id: String,r: Rect2):
+ 	var n=ComicArt.art(parent,Game.portrait(id),r);n.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED;return n
+@@ -86,7 +88,7 @@
+ 		var b=Button.new();b.position=r.position;b.size=r.size;b.flat=true;b.tooltip_text="근무 편성";b.pressed.connect(func():show_roster("merc" if i==5 else "staff"));page.add_child(b)
+ 	original_button(page,"00-lobby",Rect2(.015,.765,.97,.125),Rect2(6,646,378,106),prepare_shift,"당직 준비")
+ 	var resume=original_button(page,"00-lobby",Rect2(.15,.89,.7,.038),Rect2(58,751,273,32),func():start_battle(true),"저장된 근무 이어하기")
+-	resume.disabled=not FileAccess.file_exists(Game.RUN_PATH);resume.modulate=Color(1,1,1,1 if not resume.disabled else .35)
++	resume.disabled=not Game.has_run();resume.modulate=Color(1,1,1,1 if not resume.disabled else .35)
+ 	navigation(1)
+ 
+ func show_roster(group: String="staff"):
+@@ -143,10 +145,13 @@
+ 	act(page,"직원 훈련",Rect2(8,87,183,53),func():show_training("staff"),"gold" if group=="staff" else "cream")
+ 	act(page,"지원 훈련",Rect2(195,87,187,53),func():show_training("merc"),"gold" if group=="merc" else "cream")
+ 	var lv=int(Game.meta.training[group]);var cost=Game.training_cost(lv)
+-	text_at(page,("지원 영웅" if group=="merc" else "직원")+" Lv.%d › %s"%[lv,"MAX" if lv>=30 else "Lv."+str(lv+1)],Rect2(28,557,335,54),24)
+-	var b=act(page,"훈련 완료" if lv>=30 else "함께 훈련 · %d 코인"%cost,Rect2(19,638,352,87),func():if Game.train(group):show_training(group);celebrate())
++	var support=group=="merc"
++	text_at(page,("지원 영웅" if support else "직원")+" Lv.%d › %s"%[lv,"MAX" if lv>=30 else "Lv."+str(lv+1)],Rect2(28,628 if support else 557,335,54),24)
++	var title="훈련 완료" if lv>=30 else "함께 훈련 · %d 코인"%cost
++	var train=func():if Game.train(group):show_training(group);celebrate()
++	var b=(battle_hotspot(title,Rect2(23,708,344,65),train,INK,23) if support else act(page,title,Rect2(19,638,352,87),train))
+ 	b.disabled=lv>=30 or Game.meta.coins<cost
+-	if Game.meta.coins<cost and lv<30:text_at(page,"%d 코인 부족"%[cost-Game.meta.coins],Rect2(38,737,314,23),14,Color("b9223c"))
++	if Game.meta.coins<cost and lv<30:text_at(page,"%d 코인 부족"%[cost-Game.meta.coins],Rect2(38,677 if support else 737,314,23),14,Color("b9223c"))
+ 	navigation(-1)
+ 
+ func show_shop(items=false):
+@@ -158,8 +163,8 @@
+ 		var i=0
+ 		for id in Game.content.items:
+ 			var item=Game.content.items[id];var y=[411,570,722][i]
+-			text_at(page,"보유 %d"%Game.meta.items[id],Rect2(211,y,126,29),18,PAPER)
+-			var b=act(page,"%d 코인"%item.price,Rect2(189,y+34,151,30),func():Game.buy_item(id);show_shop(true));b.disabled=Game.meta.coins<item.price;i+=1
++			text_at(page,"보유 %d"%Game.meta.items[id],Rect2(211,y,126,25),17,PAPER)
++			var b=act(page,"%d 코인"%item.price,Rect2(189,y+(20 if i==2 else 28),151,38),func():Game.buy_item(id);show_shop(true));b.disabled=Game.meta.coins<item.price;i+=1
+ 	else:
+ 		var guarantee=Game.meta.pity>=9 and not Game.missing_supports().is_empty()
+ 		text_at(page,"미보유 지원 100%" if guarantee else "일반 직원 90% · 지원 영웅 10%",Rect2(26,558,338,28),20)
+@@ -174,13 +179,13 @@
+ 	close_popup();modal=Control.new();modal.z_index=50;add_child(modal);modal.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+ 	var dim=ColorRect.new();dim.color=Color(0.015,.025,.09,.78);modal.add_child(dim);dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+ 	ComicArt.art(modal,ComicArt.texture("plates/modal.png"),Rect2(5,105,380,635))
+-	text_at(modal,title,Rect2(143,247,164,57),22)
++	text_at(modal,title,Rect2(153,246,147,58),18 if title.length()>8 else 22)
+ 	var exit_button=Button.new();exit_button.flat=true;exit_button.position=Vector2(305,164);exit_button.size=Vector2(49,68);exit_button.tooltip_text="닫기";modal.add_child(exit_button)
+ 	exit_button.pressed.connect(func():
+-		if is_instance_valid(battle) and battle.reward_pending:return
++		if opening or (is_instance_valid(battle) and battle.reward_pending):return
+ 		close_popup()
+ 		if is_instance_valid(battle):battle.paused=false;update_battle())
+-	var sc=ScrollContainer.new();sc.position=Vector2(37,346);sc.size=Vector2(316,306);sc.horizontal_scroll_mode=ScrollContainer.SCROLL_MODE_DISABLED;modal.add_child(sc)
++	var sc=ScrollContainer.new();sc.position=Vector2(47,346);sc.size=Vector2(296,306);sc.horizontal_scroll_mode=ScrollContainer.SCROLL_MODE_DISABLED;modal.add_child(sc)
+ 	popup_body=VBoxContainer.new();popup_body.size_flags_horizontal=Control.SIZE_EXPAND_FILL;popup_body.add_theme_constant_override("separation",12);sc.add_child(popup_body)
+ 	return popup_body
+ 
+@@ -192,14 +197,31 @@
+ 	var box=popup("설정")
+ 	box.add_child(button("효과음  "+("켜짐" if Game.meta.sound else "꺼짐"),func():var n=Game.meta.duplicate(true);n.sound=not n.sound;Game.commit(n);show_settings()))
+ 	box.add_child(button("음악  "+("켜짐" if Game.meta.music else "꺼짐"),func():var n=Game.meta.duplicate(true);n.music=not n.music;Game.commit(n);music.volume_db=-14 if n.music else -80;show_settings()))
+-	box.add_child(button("저장 데이터 내보내기",func():DisplayServer.clipboard_set(JSON.stringify(Game.meta));show_toast("클립보드에 복사했어요.")))
++	box.add_child(button("저장 데이터 내보내기",export_dialog))
+ 	box.add_child(button("웹 저장 데이터 가져오기",import_dialog))
+ 	act(modal,"닫기",Rect2(63,668,264,52),close_popup)
+ 
+-func import_dialog():
+-	var box=popup("저장 데이터 가져오기");box.add_child(label("웹에서 내보낸 저장 JSON을 붙여넣으세요.",16,INK))
++func export_dialog():
++	var box=popup("저장 내보내기")
++	box.add_child(label("아래 내용을 복사해 보관하세요. 진행 중인 전투는 포함되지 않아요.",16,INK))
++	var raw=TextEdit.new();raw.editable=false;raw.text=JSON.stringify(Game.meta);raw.custom_minimum_size=Vector2(0,182);raw.wrap_mode=TextEdit.LINE_WRAPPING_BOUNDARY
++	raw.add_theme_font_size_override("font_size",13)
++	raw.add_theme_color_override("font_readonly_color",INK)
++	var field=StyleBoxFlat.new();field.bg_color=Color("fff8e8");field.border_color=Color("4a3a29");field.set_border_width_all(1);field.set_corner_radius_all(6);field.content_margin_left=8;field.content_margin_right=8;field.content_margin_top=7;raw.add_theme_stylebox_override("read_only",field)
++	box.add_child(raw)
++	act(modal,"닫기",Rect2(30,668,129,52),show_settings,"cream")
++	act(modal,"복사",Rect2(169,668,190,52),func():
++		raw.grab_focus();raw.select_all()
++		if OS.has_feature("web"):
++			DisplayServer.clipboard_set(raw.text)
++			show_toast("자동 복사가 안 되면 선택한 내용을 직접 복사하세요.")
++		else:
++			DisplayServer.clipboard_set(raw.text);show_toast("클립보드에 복사했어요."))
++
++func import_dialog():
++	var box=popup("저장 가져오기");box.add_child(label("웹 또는 Godot에서 내보낸 저장을 붙여넣으세요.",16,INK))
+ 	var input=TextEdit.new();input.custom_minimum_size=Vector2(0,180);input.placeholder_text="저장 JSON 붙여넣기";input.add_theme_font_size_override("font_size",15);box.add_child(input)
+-	var error=label("진행 중인 웹 전투는 이전되지 않아요.",14,INK);box.add_child(error)
++	var error=label("가져오면 현재 보유 정보가 바뀌어요. 전투는 이전되지 않아요.",14,INK);box.add_child(error)
+ 	act(modal,"취소",Rect2(30,668,129,52),show_settings,"cream")
+ 	act(modal,"가져오기",Rect2(169,668,190,52),func():
+ 		if Game.import_web(input.text):close_popup();show_lobby()
+@@ -222,7 +244,7 @@
+ 	if result.is_empty():show_toast("코인 또는 저장 상태를 확인해주세요.");return
+ 	opening=true;var box=popup("어떤 동료가 찾아왔을까?")
+ 	var art=TextureRect.new();art.texture=ComicArt.region("source/s24.png",Rect2(.09,.35,.83,.30));art.expand_mode=TextureRect.EXPAND_IGNORE_SIZE;art.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED;art.custom_minimum_size.y=260;box.add_child(art)
+-	art.pivot_offset=Vector2(150,130);var tw=create_tween();tw.set_loops(6);tw.tween_property(art,"rotation",-.05,.08);tw.parallel().tween_property(art,"scale",Vector2(1.07,1.07),.08);tw.tween_property(art,"rotation",.05,.08);tw.tween_property(art,"rotation",0,.07)
++	art.pivot_offset=Vector2(150,130);var tw=art.create_tween();tw.set_loops(6);tw.tween_property(art,"rotation",-.05,.08);tw.parallel().tween_property(art,"scale",Vector2(1.07,1.07),.08);tw.tween_property(art,"rotation",.05,.08);tw.tween_property(art,"rotation",0,.07)
+ 	play_sfx("summon")
+ 	var reveal=func():
+ 		if not opening:return
+@@ -241,13 +263,15 @@
+ 				if s.id==result.id:open_hiring_story(s,show_shop);return)
+ 
+ func show_archive():
+-	canvas("archive","staff");top("마왕성 이야기책")
++	canvas("archive");scene_backdrop("assets/moonlight/shop.webp",.66);top("마왕성 이야기책")
+ 	act(page,"발견한 이야기 %d/%d"%[Game.meta.stories.size(),Game.content.stories.size()],Rect2(18,79,354,55),func():pass,"cream").mouse_filter=Control.MOUSE_FILTER_IGNORE
+ 	var start=145
+ 	if Game.meta.stories.is_empty():act(page,"첫 이야기를 만나러 가기",Rect2(20,145,350,50),prepare_shift);start=204
+ 	var sc=ScrollContainer.new();sc.position=Vector2(12,start);sc.size=Vector2(366,780-start);sc.horizontal_scroll_mode=ScrollContainer.SCROLL_MODE_DISABLED;page.add_child(sc)
+ 	var grid=GridContainer.new();grid.columns=2;grid.size_flags_horizontal=Control.SIZE_EXPAND_FILL;grid.add_theme_constant_override("h_separation",12);grid.add_theme_constant_override("v_separation",12);sc.add_child(grid)
++	var ordinal=0
+ 	for story in Game.content.stories:
++		ordinal+=1
+ 		var unlocked=story.id in Game.meta.stories
+ 		var card=Control.new();card.custom_minimum_size=Vector2(172,214);grid.add_child(card)
+ 		var tex=ComicArt.region("source/s27.png",Rect2(.51,.425,.45,.225))
+@@ -255,6 +279,9 @@
+ 		if unlocked:
+ 			var pic=ComicArt.art(card,Game.texture(castle_cover(story)),Rect2(22,20,135,150));pic.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_COVERED
+ 			act(card,story.title,Rect2(8,160,159,45),func():open_castle_story(story,show_archive),"cream").add_theme_font_size_override("font_size",15)
++		else:
++			var caption=act(card,"%02d · 미발견"%ordinal,Rect2(18,166,136,31),func():pass,"navy")
++			caption.mouse_filter=Control.MOUSE_FILTER_IGNORE;caption.focus_mode=Control.FOCUS_NONE
+ 		var b=Button.new();b.flat=true;b.position=Vector2.ZERO;b.size=Vector2(172,214);card.add_child(b);b.disabled=not unlocked;b.tooltip_text=story.title if unlocked else "아직 펼치지 않은 밤";b.pressed.connect(func():open_castle_story(story,show_archive))
+ 	navigation(-1)
+ 
+@@ -312,7 +339,9 @@
+ 	discard_button=battle_hotspot("버리기",Rect2(270,741,105,41),discard_selected,PAPER,19)
+ 	text_at(page,"합성으로 더 강하게!",Rect2(137,801,125,21),13,PAPER)
+ 	if resume:
+-		if not battle.restore_run():show_toast("저장된 전투를 불러오지 못했어요.")
++		if not battle.restore_run():
++			battle.queue_free();battle=null;show_lobby()
++			show_toast("저장된 당직을 읽지 못했어요. 원본 저장은 유지했어요.");return
+ 		elif battle.reward_pending:call_deferred("show_roulette")
+ 	update_battle()
+ 	begin_shift_tutorial()
+@@ -341,12 +370,15 @@
+ 
+ func pause_menu():
+ 	held=false;battle.paused=true;update_battle();var box=popup("잠깐 쉬어가기")
+-	var pic=TextureRect.new();pic.texture=ComicArt.region("source/s41.png",Rect2(.12,.32,.76,.26));pic.expand_mode=TextureRect.EXPAND_IGNORE_SIZE;pic.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED;pic.custom_minimum_size.y=215;box.add_child(pic)
++	var pic=TextureRect.new();pic.texture=ComicArt.region("source/s41.png",Rect2(.12,.32,.76,.26));pic.expand_mode=TextureRect.EXPAND_IGNORE_SIZE;pic.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED;pic.custom_minimum_size.y=185;box.add_child(pic)
+ 	box.add_child(label("WAVE %d"%battle.wave,28,INK))
+-	box.add_child(button("저장하고 당직실로",func():battle.save_run();battle.queue_free();battle=null;show_lobby()))
++	box.add_child(button("저장하고 당직실로",func():
++		if not battle.save_run():return
++		battle.queue_free();battle=null;show_lobby()))
+ 	act(modal,"계속하기",Rect2(61,668,268,52),func():close_popup();battle.paused=false;update_battle())
+ 
+ func discard_selected():
++	if battle.teaching:show_toast("훈련 중에는 직원을 버릴 수 없어요.");return
+ 	if battle.selected<0 or battle.board[battle.selected]==null:return
+ 	if battle.board[battle.selected].rank<3:battle.discard();return
+ 	battle.paused=true;var box=popup("이 직원을 버릴까요?");var u=battle.board[battle.selected]
+@@ -355,7 +387,8 @@
+ 	act(modal,"버리기",Rect2(188,668,173,52),func():battle.paused=false;battle.discard();close_popup(),"red")
+ 
+ func show_equipment():
+-	battle.paused=true;var box=popup("출전 직원 장비");box.add_child(label("보유 %d SP"%battle.sp,21,INK))
++	if battle.teaching:show_toast("훈련이 끝나면 장비를 강화할 수 있어요.");return
++	held=false;battle.paused=true;var box=popup("출전 직원 장비");box.add_child(label("보유 %d SP"%battle.sp,21,INK))
+ 	for id in battle.run_deck:
+ 		var row=HBoxContainer.new();box.add_child(row)
+ 		var pic=TextureRect.new();pic.texture=Game.portrait(id);pic.custom_minimum_size=Vector2(48,55);pic.expand_mode=TextureRect.EXPAND_IGNORE_SIZE;pic.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED;row.add_child(pic)
+@@ -365,7 +398,8 @@
+ 	act(modal,"계속",Rect2(60,668,270,52),func():battle.paused=false;close_popup();update_battle())
+ 
+ func show_items():
+-	battle.paused=true;var box=popup("아이템")
++	if battle.teaching:show_toast("훈련이 끝나면 아이템을 사용할 수 있어요.");return
++	held=false;battle.paused=true;var box=popup("아이템")
+ 	for id in Game.content.items:
+ 		var item=Game.content.items[id];var row=HBoxContainer.new();box.add_child(row)
+ 		var pic=image("assets/mobile/"+item.image+".webp",73);pic.custom_minimum_size.x=72;row.add_child(pic)
+@@ -377,7 +411,7 @@
+ 			if id=="king":
+ 				for e in battle.enemies:e.hp-=e.max*.5
+ 			else:battle.item_mode=id;show_toast("보드의 두 직원을 합성하세요.")
+-			battle.paused=false;close_popup();update_battle(),true)
++			battle.save_run();battle.paused=false;close_popup();update_battle(),true)
+ 		b.add_theme_font_size_override("font_size",17);b.disabled=Game.meta.items[id]<=0;row.add_child(b)
+ 	act(modal,"닫기",Rect2(60,668,270,52),func():battle.paused=false;close_popup())
+ 
+@@ -399,8 +433,12 @@
+ 	text_at(page,str(battle.kills),Rect2(204,550,52,40),28,Color("d51c3e"))
+ 	text_at(page,str(battle.boss_kills),Rect2(329,550,43,40),28,Color("d51c3e"))
+ 	text_at(page,"+%d 코인"%coins,Rect2(75,603,285,71),39)
+-	act(page,"다시 당직",Rect2(17,712,356,68),func():start_battle())
+-	act(page,"당직실로",Rect2(67,789,256,44),func():if is_instance_valid(battle):battle.queue_free();battle=null;show_lobby(),"cream")
++	var footer=ColorRect.new();footer.color=Color("14162e");footer.position=Vector2(0,690);footer.size=Vector2(390,154);footer.mouse_filter=Control.MOUSE_FILTER_IGNORE;page.add_child(footer)
++	act(page,"다시 당직",Rect2(17,702,356,68),func():start_battle())
++	act(page,"당직실로",Rect2(67,789,256,44),func():
++		if is_instance_valid(battle):battle.queue_free()
++		battle=null
++		show_lobby(),"cream")
+ 
+ func coach(speaker: String) -> VBoxContainer:
+ 	close_popup();modal=Control.new();modal.z_index=50;modal.mouse_filter=Control.MOUSE_FILTER_STOP;add_child(modal);modal.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+--- a/scripts/battle.gd
++++ b/scripts/battle.gd
+@@ -521,7 +521,7 @@
+ 	var next=Game.meta.duplicate(true);if run_id in next.settled:return
+ 	next.coins+=coins;next.best=maxi(next.best,wave);next.settled.append(run_id)
+ 	if Game.commit(next):
+-		if not Game.test_mode:DirAccess.remove_absolute(Game.RUN_PATH)
++		Game.remove_run()
+ 		finished.emit(coins)
+ 	else:
+ 		message.emit("보상 저장 실패 · 3초 뒤 다시 저장합니다.")
+@@ -529,18 +529,18 @@
+ 		finish_run()
+ 
+ func snapshot() -> Dictionary:
+-	return {"version":1,"keep_kind":keep_kind,"strategy":strategy,"strategy_guard_used":strategy_guard_used,"chain_cd":chain_cd,"reward_support":reward_support,"reward_until":reward_until,"run_deck":run_deck,"run_training":run_training,"run_support":run_support,"run_id":run_id,"boss_kills":boss_kills,"ward_used":ward_used,"free_summon":free_summon,"spawn_queue":spawn_queue,"mines":mines,"king_clock":king_clock,"board":board,"levels":levels,"sp":sp,"life":life,"wave":wave,"summons":summons,"kills":kills,"enemies":enemies,"spawning":spawning,"spawn_time":spawn_time,"break_time":break_time,"boss_id":boss_id,"reward_pending":reward_pending,"reward_options":reward_options,"reward_index":reward_index,"guaranteed_merge":guaranteed_merge}
++	return {"version":1,"keep_kind":keep_kind,"strategy":strategy,"strategy_guard_used":strategy_guard_used,"chain_cd":chain_cd,"item_mode":item_mode,"speed":speed,"support_time":support_time,"reward_support":reward_support,"reward_until":reward_until,"run_deck":run_deck,"run_training":run_training,"run_support":run_support,"run_id":run_id,"boss_kills":boss_kills,"ward_used":ward_used,"free_summon":free_summon,"spawn_queue":spawn_queue,"mines":mines,"king_clock":king_clock,"board":board,"levels":levels,"sp":sp,"life":life,"wave":wave,"summons":summons,"kills":kills,"enemies":enemies,"spawning":spawning,"spawn_time":spawn_time,"break_time":break_time,"boss_id":boss_id,"reward_pending":reward_pending,"reward_options":reward_options,"reward_index":reward_index,"guaranteed_merge":guaranteed_merge}
+ 
+-func save_run():
+-	if not ended:Game.write_json(Game.RUN_PATH,snapshot())
++func save_run() -> bool:
++	return not ended and Game.write_json(Game.RUN_PATH,snapshot())
+ 
+ func restore_run() -> bool:
+-	if not FileAccess.file_exists(Game.RUN_PATH):return false
+-	var data=JSON.parse_string(FileAccess.get_file_as_string(Game.RUN_PATH))
++	if not Game.has_run():return false
++	var data=Game.read_run()
+ 	return apply_snapshot(data)
+ 
+ func apply_snapshot(data) -> bool:
+-	if not data is Dictionary or data.get("version")!=1 or data.get("board",[]).size()!=15:return false
++	if not data is Dictionary or data.get("version")!=1 or not data.get("board") is Array or data.board.size()!=15:return false
+ 	if data.get("run_id","") in Game.meta.settled:return false
+ 	if not data.get("run_deck") is Array or data.run_deck.size()!=5:return false
+ 	if not data.get("run_training") is Dictionary or not data.get("levels") is Dictionary:return false
+@@ -557,7 +557,7 @@
+ 		if data.get("reward_index",-1)<0 or data.reward_index>=3:return false
+ 
+ 	for key in data:
+-		if key in ["keep_kind","strategy","strategy_guard_used","chain_cd","reward_support","reward_until","run_deck","run_training","run_support","mines","king_clock","run_id","boss_kills","ward_used","free_summon","spawn_queue","board","levels","sp","life","wave","summons","kills","enemies","spawning","spawn_time","break_time","boss_id","reward_pending","reward_options","reward_index","guaranteed_merge"]:set(key,data[key])
++		if key in ["keep_kind","strategy","strategy_guard_used","chain_cd","item_mode","speed","support_time","reward_support","reward_until","run_deck","run_training","run_support","mines","king_clock","run_id","boss_kills","ward_used","free_summon","spawn_queue","board","levels","sp","life","wave","summons","kills","enemies","spawning","spawn_time","break_time","boss_id","reward_pending","reward_options","reward_index","guaranteed_merge"]:set(key,data[key])
+ 	updated.emit();return true
+ 
+ func impact(at: Vector2,color: Color,text: String,count: int,power: float):
+--- a/scripts/game_state.gd
++++ b/scripts/game_state.gd
+@@ -6,10 +6,11 @@
+ var content: Dictionary = {}
+ var meta: Dictionary = {}
+ var test_mode = false
++var test_files: Dictionary = {}
+ var texture_cache: Dictionary = {}
+ 
+ func _ready():
+-	test_mode = "--qa" in OS.get_cmdline_user_args()
++	test_mode = Array(OS.get_cmdline_user_args()).any(func(x):return x in ["--qa","--qa-prologue","--qc"])
+ 	content = JSON.parse_string(FileAccess.get_file_as_string("res://data/content.json"))
+ 	meta = fresh_meta()
+ 	if not test_mode and FileAccess.file_exists(SAVE_PATH):
+@@ -39,17 +40,47 @@
+ 		if id not in content.mercs:return false
+ 	var equipped=d.get("equipped","")
+ 	if equipped!=null and equipped!="" and equipped not in d.owned:return false
++	if d.has("training") and not d.training is Dictionary:return false
++	if d.has("profile") and not d.profile is Dictionary:return false
+ 	for group in ["staff","merc"]:
+ 		var level=d.get("training",{}).get(group,1)
+ 		if not (level is int or level is float) or level<1 or level>30 or level!=floor(level):return false
++	if d.has("items"):
++		if not d.items is Dictionary:return false
++		for id in ["grade","kind","king"]:
++			var amount=d.items.get(id)
++			if not (amount is int or amount is float) or not is_finite(amount) or amount<0 or amount!=floor(amount):return false
++	for key in ["stories","settled"]:
++		if not d.has(key):continue
++		if not d[key] is Array:return false
++		for entry in d[key]:
++			if not entry is String:return false
++	for key in ["sound","music","tutorialComplete","prologueComplete"]:
++		if d.has(key) and not d[key] is bool:return false
++	if d.has("prologuePage"):
++		var num=d.prologuePage
++		if not (num is int or num is float) or not is_finite(num) or num<0 or num>=maxi(1,content.get("prologue",[]).size()) or num!=floor(num):return false
+ 	for id in d.staff:
+-		if record(id).is_empty(): return false
++		if not id is String or record(id).is_empty():return false
+ 	for id in d.deck:
+ 		if id not in d.staff: return false
+ 	return true
+ 
++func has_run() -> bool:
++	return test_files.has(RUN_PATH) if test_mode else FileAccess.file_exists(RUN_PATH)
++
++func read_run():
++	if not has_run():return null
++	return test_files[RUN_PATH].duplicate(true) if test_mode else JSON.parse_string(FileAccess.get_file_as_string(RUN_PATH))
++
++func remove_run():
++	if test_mode:test_files.erase(RUN_PATH)
++	else:DirAccess.remove_absolute(RUN_PATH)
++
+ func write_json(path: String, data: Dictionary) -> bool:
+-	if test_mode: return true
++	if test_mode:
++		test_files[path]=data.duplicate(true)
++		return true
+ 	var f = FileAccess.open(path+".tmp", FileAccess.WRITE)
+ 	if not f:
+ 		notice.emit("저장 실패: 저장 공간을 확인해주세요.")
