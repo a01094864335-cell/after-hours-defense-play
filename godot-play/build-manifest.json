@@ -32,7 +32,7 @@
     },
     "index.html": {
       "bytes": 5455,
-      "sha256": "c5611310077db3286abf254febda5f190e5f3e2e670c14c4efccef26bfcb0ced"
+      "sha256": "584c226ef53fded4dec5d79753d9d404fd04861cd591aeea64670206911163c5"
     },
     "index.icon.png": {
       "bytes": 5700,
@@ -43,8 +43,8 @@
       "sha256": "33c94cb3175f3333b82e2a3be5e8e86f77986f0aa2042b1631f6367a4e5bb6ba"
     },
     "index.pck": {
-      "bytes": 96591292,
-      "sha256": "04719307730e7ab0e04737876e77483522094496eed1ba34024d44c9e6c629d1"
+      "bytes": 96590332,
+      "sha256": "5d050054f3da5c86b07981c6ee36ec9a8c9f77af4f8e2b8fed04ca8e48a34aab"
     },
     "index.png": {
       "bytes": 21443,
@@ -54,5 +54,6 @@
       "bytes": 39514754,
       "sha256": "fc74679e3b97f76878947fcd4fbe1268cbfa6188182a2e33bbc3f5dc9bfa57d0"
     }
-  }
+  },
+  "revision": "prologue-resume-20261203"
 }

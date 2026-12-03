@@ -1,0 +1,286 @@
+--- a/scripts/main.gd
++++ b/scripts/main.gd
+@@ -22,6 +22,8 @@
+ var story_data: Array=[]
+ var story_title=""
+ var story_done: Callable
++var guided_prologue=false
++var tutorial_merge_pending=false
+ var opening=false
+ var held=false
+ var hold_time=0.0
+@@ -170,9 +172,14 @@
+ 
+ func prepare_shift():
+ 	if Game.meta.deck.size()!=5:show_toast("출전 직원 5명을 편성해주세요.");show_roster();return
+-	var story=Game.content.stories[0]
+-	if "first-shift" in Game.meta.stories:story=Game.content.stories.filter(func(s):return not s.get("original",false)).pick_random()
+-	open_castle_story(story,func():start_battle(false))
++	if not Game.meta.tutorialComplete:
++		if not Game.meta.get("prologueComplete",false):
++			open_castle_story(Game.content.stories[0],func():start_battle(false),true)
++		else:start_battle(FileAccess.file_exists(Game.RUN_PATH))
++		return
++	var stories: Array=Game.content.stories.filter(func(s):return not s.get("original",false))
++	if stories.is_empty():start_battle(false)
++	else:open_castle_story(stories.pick_random(),func():start_battle(false))
+ 
+ func show_roster(group: String="staff"):
+ 	var box=base("roster");scene_backdrop("assets/moonlight/shop.webp",.72);header(box,"함께하는 동료들")
+@@ -280,37 +287,61 @@
+ 		entry.locked=not unlocked;entry.disabled=not unlocked;grid.add_child(entry)
+ 	nav(box)
+ 
+-func open_castle_story(story: Dictionary,done: Callable):
++func open_castle_story(story: Dictionary,done: Callable,track_prologue=false):
++	guided_prologue=track_prologue and story.get("original",false)
+ 	story_data=[];story_title=story.title
+ 	if story.get("original",false):
+ 		for p in Game.content.get("prologue",[]):story_data.append({"image":"assets/comic/"+p.file+".webp","speaker":p.speaker,"line":p.line,"aside":p.aside})
+ 	else:
+ 		for i in range(story.panels.size()):
+ 			var p=story.panels[i];story_data.append({"image":"assets/castle-stories/"+story.id+"/%02d.webp"%(i+1),"speaker":p[1],"line":p[2],"aside":p[3]})
+-	if story.id not in Game.meta.stories:
++	if not guided_prologue and story.id not in Game.meta.stories:
+ 		var next=Game.meta.duplicate(true);next.stories.append(story.id);next.coins+=5;Game.commit(next)
+-	story_done=done;story_page=0;show_story()
++	story_done=done
++	story_page=clampi(int(Game.meta.get("prologuePage",0)),0,maxi(0,story_data.size()-1)) if guided_prologue else 0
++	show_story()
++
++func change_story_page(delta: int):
++	if current_screen!="story":return
++	var next_page=clampi(story_page+delta,0,story_data.size()-1)
++	if next_page==story_page:return
++	if guided_prologue:
++		var next=Game.meta.duplicate(true);next.prologuePage=next_page
++		if not Game.commit(next):return
++	story_page=next_page;show_story()
++
++func finish_story():
++	if current_screen!="story" or not story_done.is_valid():return
++	if story_page!=story_data.size()-1 and guided_prologue:return
++	if guided_prologue:
++		var next=Game.meta.duplicate(true);next.prologueComplete=true;next.prologuePage=0
++		if "first-shift" not in next.stories:
++			next.stories.append("first-shift");next.coins+=5
++		if not Game.commit(next):return
++	var done=story_done
++	guided_prologue=false;story_done=Callable();done.call()
+ 
+ func open_hiring_story(story: Dictionary,done: Callable):
++	guided_prologue=false
+ 	story_data=[];story_title=story.title
+ 	for p in story.panels:story_data.append({"image":"assets/hiring-stories/"+p.file,"speaker":story.name,"line":p.dialogue,"aside":""})
+ 	story_done=done;story_page=0;show_story()
+ 
+ func show_story():
+ 	close_popup()
+-	if story_data.is_empty():story_done.call();return
++	if story_data.is_empty():show_lobby();show_toast("이야기를 불러오지 못했어요.");return
+ 	var box=base("story");var p=story_data[story_page]
+ 	var art=image(p.image);art.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_COVERED;page.add_child(art);page.move_child(art,1);art.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+-	var top=HBoxContainer.new();box.add_child(top);var title=label(story_title+"  "+str(story_page+1)+"/"+str(story_data.size()),18);title.size_flags_horizontal=Control.SIZE_EXPAND_FILL;top.add_child(title);var close=button("닫기",func():story_done.call());close.size_flags_horizontal=Control.SIZE_SHRINK_END;close.custom_minimum_size.x=64;top.add_child(close)
++	var top=HBoxContainer.new();box.add_child(top);var title=label(story_title+"  "+str(story_page+1)+"/"+str(story_data.size()),18);title.size_flags_horizontal=Control.SIZE_EXPAND_FILL;top.add_child(title);var close=button("당직실" if guided_prologue else "닫기",show_lobby if guided_prologue else finish_story);close.size_flags_horizontal=Control.SIZE_SHRINK_END;close.custom_minimum_size.x=64;top.add_child(close)
+ 	var space=Control.new();space.size_flags_vertical=Control.SIZE_EXPAND_FILL;box.add_child(space)
+ 	var pbox=panel(box);pbox.get_parent().add_theme_stylebox_override("panel",style(Color(.025,.055,.1,.88)))
+ 	pbox.add_child(label(p.speaker,20,GOLD));pbox.add_child(label(p.line,19))
+ 	if not p.aside.is_empty():pbox.add_child(label(p.aside,14,Color("c5ccdb")))
+ 	var row=HBoxContainer.new();pbox.add_child(row)
+-	var prev=button("‹ 이전",func():story_page-=1;show_story());prev.disabled=story_page==0;row.add_child(prev)
++	var prev=button("‹ 이전",func():change_story_page(-1));prev.disabled=story_page==0;row.add_child(prev)
+ 	row.add_child(button("완료" if story_page==story_data.size()-1 else "다음 ›",func():
+-		if story_page==story_data.size()-1:story_done.call()
+-		else:story_page+=1;show_story(),true))
++		if story_page==story_data.size()-1:finish_story()
++		else:change_story_page(1),true))
+ 
+ func show_settings():
+ 	var box=popup("설정")
+@@ -348,9 +379,9 @@
+ 		if not battle.restore_run():show_toast("저장된 전투를 불러오지 못했어요.")
+ 		elif battle.reward_pending:call_deferred("show_roulette")
+ 	update_battle()
+-	if not resume and not Game.meta.tutorialComplete:
+-		tutorial_step=0;battle.teaching=true;call_deferred("tutorial_next")
++	begin_shift_tutorial()
+ 
++
+ func update_battle():
+ 	if not is_instance_valid(battle) or not is_instance_valid(battle_hud):return
+ 	if is_instance_valid(selected_info):
+@@ -365,7 +396,7 @@
+ 	if is_instance_valid(skill_button):
+ 		skill_button.disabled=selected_unit==null or selected_unit.rank<5 or selected_unit.skill>0 or battle.paused or battle.ended or battle.summons<5
+ 	if is_instance_valid(discard_button):discard_button.disabled=selected_unit==null or battle.paused or battle.ended
+-	summon_button.disabled=battle.paused or battle.ended or battle.reward_pending or battle.sp<battle.price() or not battle.board.has(null)
++	summon_button.disabled=battle.paused or battle.ended or battle.reward_pending or battle.sp<battle.price() or not battle.board.has(null) or (battle.teaching and tutorial_step!=2)
+ 
+ func pause_menu():
+ 	held=false;battle.paused=true;update_battle();var box=popup("잠깐 쉬어가기")
+@@ -423,35 +454,58 @@
+ 	box.add_child(button("다시 당직",func():start_battle(),true));box.add_child(button("당직실로",func():
+ 		if is_instance_valid(battle):battle.queue_free()
+ 		battle=null;show_lobby()))
++
++func begin_shift_tutorial():
++	tutorial_step=-1;tutorial_merge_pending=false;held=false
++	if Game.meta.tutorialComplete:return
++	# Starting again after a refresh keeps the five summons. Restart the short
++	# merge exercise rather than leaving the player in a half-finished lesson.
++	battle.teaching=true
++	if battle.summons==0:tutorial_step=0
++	elif battle.summons<5:
++		tutorial_step=2;battle_hint.text="직원 소환을 다섯 번 눌러주세요."
++	else:tutorial_step=3
++	if tutorial_step!=2:
++		battle.paused=true;call_deferred("tutorial_next")
++	update_battle()
+ 
+ func tutorial_next():
+-	if not is_instance_valid(battle):return
+-	battle.paused=true
++	if not is_instance_valid(battle) or current_screen!="battle":return
++	battle.paused=true;held=false;update_battle()
+ 	var box=coach("고비" if tutorial_step==0 else "마왕")
+-	var lines={0:"마왕님, 첫 전투인데… 제가 어떻게 해야 할까요?",1:"직원 소환을 다섯 번 눌러라. 그 다섯이 오늘 밤을 함께 지킬 동료다.",3:"잘했구나. 이제 같은 직원 둘을 합쳐 보자. 빛나는 두 칸을 서로 끌어다 놓거라.",4:"등급이 높아지면 실패할 수도 있다. 이번에는 실패했을 때 보드에 무엇이 남는지 보거라.",5:"실패하면 움직인 직원만 사라지고, 대상 직원은 남는다. 돌려받은 SP로 다시 소환하면 된다. 이제 직접 지켜 보거라."}
+-	box.add_child(label(lines.get(tutorial_step,""),19))
++	var lines={0:"마왕님, 첫 전투인데… 제가 어떻게 해야 할까요?",1:"직원 소환을 다섯 번 눌러라. 그 다섯이 오늘 밤을 함께 지킬 동료다.",3:"빛나는 두 칸을 순서대로 누르거나 첫 칸에서 두 번째 칸으로 끌어 합쳐 보거라.",4:"이번에는 합성 실패를 연습해 보자. 같은 두 칸을 다시 합쳐 보거라.",5:"첫 직원만 사라지고 두 번째는 남는다.\n이제 성을 지켜 보거라."}
++	var dialogue=label(lines.get(tutorial_step,""),19)
++	dialogue.size_flags_vertical=Control.SIZE_EXPAND_FILL;dialogue.vertical_alignment=VERTICAL_ALIGNMENT_CENTER;box.add_child(dialogue)
++	var target=battle
+ 	box.add_child(button("계속하기",func():
++		if not is_instance_valid(target) or battle!=target:return
+ 		close_popup();battle.paused=false
+ 		if tutorial_step==0:tutorial_step=1;tutorial_next()
+-		elif tutorial_step==1:tutorial_step=2;battle_hint.text="직원 소환을 다섯 번 눌러주세요."
++		elif tutorial_step==1:
++			tutorial_step=2;battle_hint.text="직원 소환을 다섯 번 눌러주세요."
+ 		elif tutorial_step==3 or tutorial_step==4:
+ 			var rank=1 if tutorial_step==3 else 2
+-			battle.board[0]=battle.unit(Game.meta.deck[0],rank);battle.board[1]=battle.unit(Game.meta.deck[0],rank)
++			battle.selected=-1
++			battle.board[0]=battle.unit(battle.run_deck[0],rank);battle.board[1]=battle.unit(battle.run_deck[0],rank)
+ 			battle.tutorial_outcome=1 if tutorial_step==3 else 0
+-			battle_hint.text="첫 번째 칸을 두 번째 칸으로 드래그하여 합성"
++			battle_hint.text="빛나는 두 칸을 순서대로 탭하세요"
+ 		elif tutorial_step==5:
+-			var next=Game.meta.duplicate(true);next.tutorialComplete=true;Game.commit(next)
++			var next=Game.meta.duplicate(true);next.tutorialComplete=true
++			if not Game.commit(next):
++				tutorial_next();return
+ 			battle.teaching=false;battle.tutorial_outcome=-1;tutorial_step=-1
+ 		update_battle(),true))
+ 
+ func tutorial_merge_feedback(success: bool):
+-	if tutorial_step not in [3,4]:return
+-	battle.paused=true
+-	await get_tree().create_timer(.85).timeout
+-	if not is_instance_valid(battle):return
++	if tutorial_step not in [3,4] or tutorial_merge_pending:return
++	var target=battle
++	tutorial_merge_pending=true;target.tutorial_outcome=-1;target.paused=true;update_battle()
++	await get_tree().create_timer(.65).timeout
++	if not is_instance_valid(target) or battle!=target or current_screen!="battle":return
+ 	var box=coach("마왕")
+-	box.add_child(label("잘했구나! 둘이 합쳐져 등급이 올랐지? 종류는 편성한 동료 중 랜덤으로 바뀐다." if success else "실패했구나. 도착한 칸은 그대로 남아 있고, 빈자리와 SP가 생겼을 거다.",19))
+-	box.add_child(button("계속하기",func():tutorial_step+=1;tutorial_next(),true))
++	var dialogue=label("잘했구나! 둘이 합쳐져 등급이 올랐다." if success else "합성에 실패했다. 두 번째 직원은 그대로 남고 빈자리와 SP가 생겼다.",19)
++	dialogue.size_flags_vertical=Control.SIZE_EXPAND_FILL;dialogue.vertical_alignment=VERTICAL_ALIGNMENT_CENTER;box.add_child(dialogue)
++	box.add_child(button("계속하기",func():tutorial_merge_pending=false;tutorial_step+=1;tutorial_next(),true))
+ 
+ func run_qa():
+ 	await get_tree().process_frame
+--- a/scripts/comic_main.gd
++++ b/scripts/comic_main.gd
+@@ -259,19 +259,24 @@
+ 	navigation(-1)
+ 
+ func show_story():
+-	if story_data.is_empty():story_done.call();return
++	if story_data.is_empty():show_lobby();show_toast("이야기를 불러오지 못했어요.");return
+ 	canvas("story");var p=story_data[story_page]
+ 	var art=ComicArt.art(page,Game.texture(p.image),Rect2(0,0,390,844));art.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_COVERED
+-	act(page,story_title,Rect2(10,10,270,48),func():pass,"cream").mouse_filter=Control.MOUSE_FILTER_IGNORE
+-	act(page,"%d/%d"%[story_page+1,story_data.size()],Rect2(284,10,96,48),story_done,"navy")
++	var title=act(page,story_title,Rect2(10,10,242,48),func():pass,"cream")
++	title.mouse_filter=Control.MOUSE_FILTER_IGNORE;title.focus_mode=Control.FOCUS_NONE
++	text_at(page,"%d/%d"%[story_page+1,story_data.size()],Rect2(253,10,51,48),17,PAPER)
++	act(page,"닫기",Rect2(309,10,71,48),show_lobby if guided_prologue else finish_story,"navy")
++	if guided_prologue:
++		page.get_child(page.get_child_count()-1).tooltip_text="프롤로그 진도를 저장하고 당직실로 돌아가기"
+ 	var shade=TextureRect.new();var grad=GradientTexture2D.new();var g=Gradient.new();g.colors=PackedColorArray([Color(0.02,.04,.12,0),Color(.02,.04,.12,.98)]);grad.gradient=g;grad.fill_from=Vector2(0,0);grad.fill_to=Vector2(0,.7);shade.texture=grad;shade.position=Vector2(0,525);shade.size=Vector2(390,319);shade.mouse_filter=Control.MOUSE_FILTER_IGNORE;page.add_child(shade)
+ 	act(page,p.speaker,Rect2(14,575,117,37),func():pass).mouse_filter=Control.MOUSE_FILTER_IGNORE
+-	text_at(page,p.line,Rect2(22,623,346,113),23,PAPER,HORIZONTAL_ALIGNMENT_LEFT)
+-	if not p.aside.is_empty():text_at(page,p.aside,Rect2(22,731,346,35),14,Color("c9d0de"),HORIZONTAL_ALIGNMENT_LEFT)
+-	var prev=act(page,"‹ 이전",Rect2(15,782,146,49),func():story_page-=1;show_story(),"cream");prev.disabled=story_page==0
+-	act(page,"완료" if story_page==story_data.size()-1 else "다음 ›",Rect2(205,778,170,56),func():
+-		if story_page==story_data.size()-1:story_done.call()
+-		else:story_page+=1;show_story())
++	text_at(page,p.line,Rect2(22,618,346,80),23,PAPER,HORIZONTAL_ALIGNMENT_LEFT)
++	if not p.aside.is_empty():text_at(page,p.aside,Rect2(22,703,346,66),16,Color("c9d0de"),HORIZONTAL_ALIGNMENT_LEFT)
++	var prev=act(page,"‹ 이전",Rect2(15,782,146,49),func():change_story_page(-1),"cream");prev.disabled=story_page==0
++	var finish_label="전투 시작" if guided_prologue else "완료"
++	act(page,finish_label if story_page==story_data.size()-1 else "다음 ›",Rect2(205,778,170,56),func():
++		if story_page==story_data.size()-1:finish_story()
++		else:change_story_page(1))
+ 
+ func battle_hotspot(text: String,r: Rect2,action: Callable,color: Color=INK,sz: int=20) -> Button:
+ 	var b=act(page,text,r,action)
+@@ -310,7 +315,7 @@
+ 		if not battle.restore_run():show_toast("저장된 전투를 불러오지 못했어요.")
+ 		elif battle.reward_pending:call_deferred("show_roulette")
+ 	update_battle()
+-	if not resume and not Game.meta.tutorialComplete:tutorial_step=0;battle.teaching=true;call_deferred("tutorial_next")
++	begin_shift_tutorial()
+ 
+ func update_battle():
+ 	if not is_instance_valid(battle) or not is_instance_valid(battle_hud):return
+@@ -399,8 +404,8 @@
+ 
+ func coach(speaker: String) -> VBoxContainer:
+ 	close_popup();modal=Control.new();modal.z_index=50;modal.mouse_filter=Control.MOUSE_FILTER_STOP;add_child(modal);modal.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+-	var portrait=image("assets/moonlight/gobi-lobby.webp" if speaker=="고비" else "assets/tutorial/demon-king-night-mentor.webp");portrait.position=Vector2(160,450);portrait.size=Vector2(225,220);modal.add_child(portrait)
+-	var p=PanelContainer.new();p.position=Vector2(8,642);p.size=Vector2(374,194);var style=ComicArt.frame("navy");style.content_margin_left=34;style.content_margin_right=34;style.content_margin_top=25;style.content_margin_bottom=25;p.add_theme_stylebox_override("panel",style);modal.add_child(p)
++	var portrait=image("assets/moonlight/gobi-lobby.webp" if speaker=="고비" else "assets/tutorial/demon-king-night-mentor.webp");portrait.position=Vector2(160,402);portrait.size=Vector2(225,220);modal.add_child(portrait)
++	var p=PanelContainer.new();p.position=Vector2(8,585);p.size=Vector2(374,251);var style=ComicArt.frame("navy");style.content_margin_left=34;style.content_margin_right=34;style.content_margin_top=35;style.content_margin_bottom=25;p.add_theme_stylebox_override("panel",style);modal.add_child(p)
+ 	var box=VBoxContainer.new();box.add_theme_constant_override("separation",5);p.add_child(box);box.add_child(label(speaker,18,GOLD));return box
+ 
+ func touch_button(b: Button):
+--- a/scripts/comic_battle.gd
++++ b/scripts/comic_battle.gd
+@@ -13,7 +13,11 @@
+ 	draw_set_transform(origin,0,Vector2.ONE*board_scale())
+ 	for i in range(15):
+ 		var r=cell_rect(i)
+-		if selected==i:draw_rect(r.grow(-3),Color("ffc72c"),false,3)
++		if teaching and tutorial_outcome>=0 and i<2:
++			draw_rect(r.grow(-2),Color("ffe984"),false,3)
++			draw_circle(r.position+Vector2(10,11),9,Color("25213d"))
++			draw_string(get_theme_default_font(),r.position+Vector2(6,15),str(i+1),HORIZONTAL_ALIGNMENT_LEFT,-1,13,Color("ffe984"))
++		if selected==i:draw_rect(r.grow(-6),Color("ffc72c"),false,3)
+ 		var u=board[i]
+ 		if u==null:
+ 			draw_string(get_theme_default_font(),r.position+Vector2(21,39),"+",HORIZONTAL_ALIGNMENT_LEFT,-1,25,Color("7c7987"));continue
+--- a/scripts/battle.gd
++++ b/scripts/battle.gd
+@@ -121,6 +121,8 @@
+ 
+ func merge(a: int,b: int,forced: int=-1) -> bool:
+ 	if ended or paused or reward_pending or a==b or board[a]==null or board[b]==null: return false
++	if teaching and (tutorial_outcome<0 or a!=0 or b!=1):
++		message.emit("빛나는 첫 번째와 두 번째 칸을 순서대로 합치세요.");return false
+ 	var u=board[a];var v=board[b]
+ 	var compatible=u.id==v.id and u.rank==v.rank
+ 	if item_mode=="grade":compatible=u.rank==v.rank
+--- a/scripts/game_state.gd
++++ b/scripts/game_state.gd
+@@ -21,7 +21,7 @@
+ 			notice.emit("저장 파일을 읽지 못했습니다. 원본을 별도로 보관했습니다.")
+ 
+ func fresh_meta() -> Dictionary:
+-	return {"version":1,"coins":0,"staff":content.get("base",[]).duplicate(),"deck":content.get("base",[]).slice(0,5),"owned":[],"equipped":"","recruitPoints":0,"pity":0,"stories":[],"tutorialComplete":false,"training":{"staff":1,"merc":1},"items":{"grade":0,"kind":0,"king":0},"best":0,"settled":[],"music":true,"sound":true}
++	return {"version":1,"coins":0,"staff":content.get("base",[]).duplicate(),"deck":content.get("base",[]).slice(0,5),"owned":[],"equipped":"","recruitPoints":0,"pity":0,"stories":[],"prologuePage":0,"prologueComplete":false,"tutorialComplete":false,"training":{"staff":1,"merc":1},"items":{"grade":0,"kind":0,"king":0},"best":0,"settled":[],"music":true,"sound":true}
+ 
+ func validate_meta(d: Dictionary) -> bool:
+ 	if not (d.get("coins") is float or d.get("coins") is int): return false
