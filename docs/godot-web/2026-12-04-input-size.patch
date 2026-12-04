@@ -1,0 +1,44 @@
+--- a/scripts/battle.gd
++++ b/scripts/battle.gd
+@@ -39,6 +39,7 @@
+ var press_position = Vector2.ZERO
+ var drag_position = Vector2.ZERO
+ var drag_active = false
++var board_touch_id = -1
+ var boss_id = ""
+ var tutorial_mode=false
+ var tutorial_won=false
+@@ -118,12 +119,17 @@
+ func _gui_input(event):
+ 	# Handle touch directly; do not execute its synthetic mouse copy twice.
+ 	if event is InputEventScreenTouch:
+-		if event.index!=0:return
+-		if event.canceled:press_cell=-1;drag_active=false;return
+-		if event.pressed:begin_board_press(event.position)
+-		else:finish_board_press(event.position)
++		if event.pressed:
++			if board_touch_id>=0:return
++			board_touch_id=event.index
++			begin_board_press(event.position)
++		elif event.index==board_touch_id:
++			if event.canceled:
++				press_cell=-1;drag_active=false;queue_redraw()
++			else:finish_board_press(event.position)
++			board_touch_id=-1
+ 	elif event is InputEventScreenDrag:
+-		if event.index==0:update_board_drag(event.position)
++		if event.index==board_touch_id:update_board_drag(event.position)
+ 	elif event is InputEventMouseButton and event.button_index==MOUSE_BUTTON_LEFT:
+ 		if event.device==-1:return
+ 		if event.pressed:begin_board_press(event.position)
+--- a/scripts/mobile_layout.gd
++++ b/scripts/mobile_layout.gd
+@@ -131,7 +131,7 @@
+ 	var sc=p.get_node_or_null("MobileItems")
+ 	if sc==null:
+ 		sc=ScrollContainer.new();sc.name="MobileItems";sc.position=Vector2(0,130);sc.size=Vector2(390,h-193);sc.horizontal_scroll_mode=ScrollContainer.SCROLL_MODE_DISABLED;p.add_child(sc)
+-		var body=Control.new();body.custom_minimum_size=Vector2(390,651);sc.add_child(body)
++		var body=Control.new();body.mouse_filter=Control.MOUSE_FILTER_PASS;body.custom_minimum_size=Vector2(390,651);sc.add_child(body)
+ 		for c in p.get_children():
+ 			if c==sc or not c is Control:continue
+ 			var r=original(c)

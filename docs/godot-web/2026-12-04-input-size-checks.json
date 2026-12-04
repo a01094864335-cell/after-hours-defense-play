@@ -1,0 +1,29 @@
+{
+  "beforePckBytes": 88313100,
+  "afterPckBytes": 68589872,
+  "reductionPercent": 22.3,
+  "board": {
+    "beforeNonzeroTouch": "failed",
+    "after": [
+      "mouse",
+      "tap 0",
+      "tap 7",
+      "tap 41",
+      "drag 0",
+      "drag 7",
+      "drag 41"
+    ]
+  },
+  "scroll": {
+    "beforeItems": 0,
+    "afterItems": 120,
+    "roster": 120,
+    "archive": 120,
+    "touchIds": [
+      0,
+      7
+    ]
+  },
+  "firstShift": true,
+  "physicalIPhoneVerified": false
+}

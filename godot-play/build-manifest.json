@@ -32,7 +32,7 @@
     },
     "index.html": {
       "bytes": 5455,
-      "sha256": "32d7067f3c369410e5bd67425e28cb17bfb7fc2fccbe18f45834c549214fad55"
+      "sha256": "08a8505d1a3d7a6eb9e1f2b9c50f7f9f9e40a56fd9127c55328cd4505cccb328"
     },
     "index.icon.png": {
       "bytes": 5700,
@@ -43,8 +43,8 @@
       "sha256": "33c94cb3175f3333b82e2a3be5e8e86f77986f0aa2042b1631f6367a4e5bb6ba"
     },
     "index.pck": {
-      "bytes": 88313100,
-      "sha256": "68691b668c4ab4b74763c4795d1b45e888035c252babd013bcf3749ea1da62c1"
+      "bytes": 68589872,
+      "sha256": "91ec569b1fedb1f8d7d36f02b0a3c9aa5cd410f6ae583cf926913e29a72681c5"
     },
     "index.png": {
       "bytes": 21443,
@@ -55,5 +55,5 @@
       "sha256": "fc74679e3b97f76878947fcd4fbe1268cbfa6188182a2e33bbc3f5dc9bfa57d0"
     }
   },
-  "revision": "mobile-ui-20261204"
+  "revision": "mobile-input-size-20261204"
 }
