@@ -1,0 +1,57 @@
+[
+  {
+    "type": "warning",
+    "message": "[.WebGL-0x7c0d408600]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels",
+    "id": "mobile"
+  },
+  {
+    "type": "warning",
+    "message": "[.WebGL-0x7c0d408600]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels",
+    "id": "mobile"
+  },
+  {
+    "type": "warning",
+    "message": "[.WebGL-0x7c0d408600]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels",
+    "id": "mobile"
+  },
+  {
+    "type": "warning",
+    "message": "[.WebGL-0x7c0d408600]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels (this message will no longer repeat)",
+    "id": "mobile"
+  },
+  {
+    "type": "warning",
+    "message": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. https://developer.chrome.com/blog/autoplay/#web_audio",
+    "id": "mobile"
+  },
+  {
+    "type": "warning",
+    "message": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. https://developer.chrome.com/blog/autoplay/#web_audio",
+    "id": "desktop"
+  },
+  {
+    "type": "error",
+    "message": "Failed to save IDB file system: undefined",
+    "id": "mobile"
+  },
+  {
+    "type": "warning",
+    "message": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. https://developer.chrome.com/blog/autoplay/#web_audio",
+    "id": "mobile"
+  },
+  {
+    "type": "warning",
+    "message": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. https://developer.chrome.com/blog/autoplay/#web_audio",
+    "id": "desktop"
+  },
+  {
+    "type": "error",
+    "message": "ERROR: Parse JSON failed. Error at line 0: Expected 'true', 'false', or 'null', got 'a'",
+    "id": "desktop"
+  },
+  {
+    "type": "error",
+    "message": "   at: parse_string (core/io/json.cpp:629)",
+    "id": "desktop"
+  }
+]

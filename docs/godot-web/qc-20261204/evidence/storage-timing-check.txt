@@ -1,0 +1,10 @@
+{"url": "https://a01094864335-cell.github.io/after-hours-defense-play/godot-play/", "viewport": {"width": 390, "height": 844}}
+{"url": "https://a01094864335-cell.github.io/after-hours-defense-play/godot-play/", "viewport": {"width": 390, "height": 844}}
+{"path": "/workspace/godot-qc-evidence-20261204/102-fixture-save-timing-before.png", "url": "https://a01094864335-cell.github.io/after-hours-defense-play/godot-play/", "viewport": {"width": 390, "height": 844}}
+{"url": "https://a01094864335-cell.github.io/after-hours-defense-play/godot-play/", "viewport": {"width": 390, "height": 844}}
+{"url": "https://a01094864335-cell.github.io/after-hours-defense-play/godot-play/", "viewport": {"width": 390, "height": 844}}
+{"path": "/workspace/godot-qc-evidence-20261204/103-fixture-save-timing-purchased.png", "url": "https://a01094864335-cell.github.io/after-hours-defense-play/godot-play/", "viewport": {"width": 390, "height": 844}}
+{"value": [{"elapsed": 89, "stored": {"coins": 1844, "grade": 1}}, {"elapsed": 366, "stored": {"coins": 1824, "grade": 2}}, {"elapsed": 897, "stored": {"coins": 1824, "grade": 2}}, {"elapsed": 1880, "stored": {"coins": 1824, "grade": 2}}, {"elapsed": 3645, "stored": {"coins": 1824, "grade": 2}}, {"elapsed": 6745, "stored": {"coins": 1824, "grade": 2}}], "url": "https://a01094864335-cell.github.io/after-hours-defense-play/godot-play/", "viewport": {"width": 390, "height": 844}}
+{"url": "https://a01094864335-cell.github.io/after-hours-defense-play/godot-play/", "viewport": {"width": 390, "height": 844}}
+{"url": "https://a01094864335-cell.github.io/after-hours-defense-play/godot-play/", "viewport": {"width": 390, "height": 844}}
+{"path": "/workspace/godot-qc-evidence-20261204/104-fixture-save-timing-after-waited-reload.png", "url": "https://a01094864335-cell.github.io/after-hours-defense-play/godot-play/", "viewport": {"width": 390, "height": 844}}

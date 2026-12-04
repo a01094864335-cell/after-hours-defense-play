@@ -1,0 +1,16 @@
+{
+  "rawRunnerOutput": {
+    "mode": "isolated touch context, actual public URL",
+    "checks": [
+      {
+        "fixture": "coins=2000 only",
+        "action": "single touchscreen.tap on pack purchase",
+        "coinsAfter": 2000,
+        "exactSingleCharge": false
+      }
+    ]
+  },
+  "interpretation": "Immediate IndexedDB sampling may precede persistence. Screenshot 87 shows 1880 after one touch from 2000. The early stored 2000 is not proof of a charge failure. Separate quick-reload and timing checks cover persistence.",
+  "singleChargeObservedInUI": true,
+  "uiCoinsAfter": 1880
+}
