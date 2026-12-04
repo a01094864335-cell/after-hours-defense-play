@@ -1,0 +1,2 @@
+{"path": "/workspace/godot-qc-evidence-20261204/97-fixture-wallet-after-reload-ready.png", "url": "https://a01094864335-cell.github.io/after-hours-defense-play/godot-play/", "viewport": {"width": 390, "height": 844}}
+{"value": {"coins": 1844, "items": {"grade": 1, "kind": 0, "king": 0}}, "url": "https://a01094864335-cell.github.io/after-hours-defense-play/godot-play/", "viewport": {"width": 390, "height": 844}}

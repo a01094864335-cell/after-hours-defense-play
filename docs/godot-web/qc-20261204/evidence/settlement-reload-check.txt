@@ -1,0 +1,7 @@
+{"value": {"coins": 58, "best": 10, "tutorialComplete": true, "keys": ["best", "coins", "deck", "equipped", "items", "music", "owned", "pity", "prologueComplete", "prologuePage", "recruitPoints", "settled", "sound", "staff", "stories", "training", "tutorialComplete", "version"]}, "url": "https://a01094864335-cell.github.io/after-hours-defense-play/godot-play/", "viewport": {"width": 390, "height": 844}}
+{"url": "https://a01094864335-cell.github.io/after-hours-defense-play/godot-play/", "viewport": {"width": 390, "height": 844}}
+{"url": "https://a01094864335-cell.github.io/after-hours-defense-play/godot-play/", "viewport": {"width": 390, "height": 844}}
+{"path": "/workspace/godot-qc-evidence-20261204/89-natural-lobby-after-settlement-reload.png", "url": "https://a01094864335-cell.github.io/after-hours-defense-play/godot-play/", "viewport": {"width": 390, "height": 844}}
+{"value": {"coins": 58, "best": 10, "tutorialComplete": true, "settled": ["1796348530.373-2983500853"]}, "url": "https://a01094864335-cell.github.io/after-hours-defense-play/godot-play/", "viewport": {"width": 390, "height": 844}}
+{"url": "https://a01094864335-cell.github.io/after-hours-defense-play/godot-play/", "viewport": {"width": 390, "height": 844}}
+{"path": "/workspace/godot-qc-evidence-20261204/90-natural-normal-battle-prepare.png", "url": "https://a01094864335-cell.github.io/after-hours-defense-play/godot-play/", "viewport": {"width": 390, "height": 844}}
